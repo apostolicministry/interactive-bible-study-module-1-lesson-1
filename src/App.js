@@ -22,6 +22,7 @@ const responseFields = [
   "john-fill",
   "john-reflection",
   "everythingNeed",
+  "respondingNameReflection",
   "activationPrayed",
   "challenge-0",
   "challenge-1",
@@ -96,12 +97,6 @@ function App() {
       render: () => h(WhyWritten, { answers, setAnswer, onOpenScripture: setOpenReference }),
     },
     {
-      id: "name-of-jesus",
-      eyebrow: "The Name of Jesus",
-      title: lesson.nameOfJesus.heading,
-      render: () => h(NameOfJesus, { answers, setAnswer, onOpenScripture: setOpenReference }),
-    },
-    {
       id: "core-themes",
       eyebrow: "Core Themes",
       title: "Four Witnesses. One Lord.",
@@ -112,6 +107,18 @@ function App() {
       eyebrow: "Jesus Is Everything You Need",
       title: "Trust His Full Revelation",
       render: () => h(EverythingNeed, { answers, setAnswer }),
+    },
+    {
+      id: "responding-to-name",
+      eyebrow: "Gospel Response",
+      title: lesson.respondingToName.heading,
+      render: () => h(RespondingToName, { answers, setAnswer, onOpenScripture: setOpenReference }),
+    },
+    {
+      id: "name-of-jesus",
+      eyebrow: "The Name of Jesus",
+      title: lesson.nameOfJesus.heading,
+      render: () => h(NameOfJesus, { answers, setAnswer, onOpenScripture: setOpenReference }),
     },
     {
       id: "activation",
@@ -129,7 +136,11 @@ function App() {
       id: "complete",
       eyebrow: "Lesson Complete",
       title: "You have finished Module 1, Lesson 1.",
-      render: () => h(CompletionScreen, { onReview: () => setActiveStep(9), onRestart: restartLesson }),
+      render: () =>
+        h(CompletionScreen, {
+          onReview: () => setActiveStep(screenIndexById.review),
+          onRestart: restartLesson,
+        }),
     },
     {
       id: "review",
@@ -138,6 +149,10 @@ function App() {
       render: () => h(ReviewScreen, { answers }),
     },
   ];
+  const screenIndexById = Object.fromEntries(screens.map((screen, index) => [screen.id, index]));
+  const completeStep = screenIndexById.complete;
+  const reviewStep = screenIndexById.review;
+  const totalLessonSteps = completeStep + 1;
 
   function setAnswer(field, value) {
     setAnswers((current) => ({ ...current, [field]: value }));
@@ -157,16 +172,16 @@ function App() {
     {
       screen: screens[activeStep],
       activeStep,
-      totalSteps: 9,
+      totalSteps: totalLessonSteps,
       completion,
       onBack: activeStep > 0 ? () => setActiveStep((step) => Math.max(0, step - 1)) : null,
       onNext:
-        activeStep < 8
-          ? () => setActiveStep((step) => Math.min(8, step + 1))
-          : activeStep === 9
-            ? () => setActiveStep(8)
+        activeStep < completeStep
+          ? () => setActiveStep((step) => Math.min(completeStep, step + 1))
+          : activeStep === reviewStep
+            ? () => setActiveStep(completeStep)
             : null,
-      nextLabel: activeStep === 7 ? "Finish Lesson" : isReview ? "Done" : "Continue",
+      nextLabel: activeStep === completeStep - 1 ? "Finish Lesson" : isReview ? "Done" : "Continue",
       onRestart: restartLesson,
       isReview,
       reader: h(ScriptureModal, {
@@ -324,12 +339,31 @@ function WhyWritten({ answers, setAnswer, onOpenScripture }) {
       groups: lesson.whyWritten.scriptureGroups,
       onOpenScripture,
     }),
-    h(DoctrineNoteCard, { title: "Baptism Into Christ", text: lesson.whyWritten.baptismNote }),
     h(GuidedAnswerCard, { text: lesson.whyWritten.guidedAnswer }),
     h(ReflectionQuestion, {
       id: "whyWrittenReflection",
       label: lesson.whyWritten.question,
       value: answers.whyWrittenReflection || "",
+      onChange: setAnswer,
+    }),
+  );
+}
+
+function RespondingToName({ answers, setAnswer, onOpenScripture }) {
+  return h(
+    "div",
+    { className: "stack" },
+    h(TeachingNote, { text: lesson.respondingToName.teaching }),
+    h(DeclarationCard, { lines: lesson.respondingToName.declaration }),
+    h(ScriptureGroupGrid, {
+      groups: lesson.respondingToName.scriptureGroups,
+      onOpenScripture,
+    }),
+    h(DoctrineNoteCard, { title: "Baptism Into Christ", text: lesson.respondingToName.baptismNote }),
+    h(ReflectionQuestion, {
+      id: "respondingNameReflection",
+      label: lesson.respondingToName.question,
+      value: answers.respondingNameReflection || "",
       onChange: setAnswer,
     }),
   );
@@ -448,12 +482,13 @@ function CompletionScreen({ onReview, onRestart }) {
 function ReviewScreen({ answers }) {
   const rows = [
     [lesson.whyWritten.question, answers.whyWrittenReflection],
-    [lesson.nameOfJesus.question, answers.nameOfJesusResponse],
     ...lesson.coreThemes.flatMap((gospel) => [
       [gospel.fillPrompt, answers[`${gospel.id}-fill`]],
       [gospel.reflection, answers[`${gospel.id}-reflection`]],
     ]),
     [lesson.everythingNeed.question, answers.everythingNeed],
+    [lesson.respondingToName.question, answers.respondingNameReflection],
+    [lesson.nameOfJesus.question, answers.nameOfJesusResponse],
     [lesson.activation.checkbox, answers.activationPrayed ? "Yes" : "Not checked yet"],
     ...lesson.weeklyChallenge.items.map((item, index) => [
       item,
@@ -525,16 +560,24 @@ function ScriptureGroupGrid({ groups, onOpenScripture }) {
         "article",
         { className: "scripture-group-card", key: group.title },
         h("span", null, group.title),
-        h(ScriptureChipRow, { references: group.references, onOpenScripture }),
+        h(ScriptureCardList, {
+          scriptures: group.references,
+          onOpenScripture,
+          className: "scripture-card-list",
+        }),
       ),
     ),
   );
 }
 
 function ScriptureGrid({ scriptures, onOpenScripture }) {
+  return h(ScriptureCardList, { scriptures, onOpenScripture });
+}
+
+function ScriptureCardList({ scriptures, onOpenScripture, className = "scripture-grid" }) {
   return h(
     "div",
-    { className: "scripture-grid" },
+    { className },
     scriptures.map((scripture) =>
       h(ScriptureCard, {
         key: getScriptureKey(scripture),
@@ -547,12 +590,14 @@ function ScriptureGrid({ scriptures, onOpenScripture }) {
 
 function ScriptureCard({ scripture, onOpenScripture }) {
   const references = getScriptureReferences(scripture);
+  const supportText = getScriptureSupportText(scripture);
 
   return h(
     "article",
     { className: "scripture-card" },
-    h("span", null, "Scripture"),
+    h("span", null, "SCRIPTURE"),
     h(ScriptureChipRow, { references, onOpenScripture }),
+    supportText ? h("p", { className: "scripture-support" }, supportText) : null,
   );
 }
 
@@ -633,7 +678,16 @@ function isPlaceholderVerseText(text) {
 
 function getScriptureReferences(scripture) {
   if (typeof scripture === "string") return [scripture];
-  return scripture.references || [scripture.reference];
+  if (Array.isArray(scripture.references)) return scripture.references.map(getScriptureReference);
+  return [getScriptureReference(scripture)];
+}
+
+function getScriptureReference(scripture) {
+  return typeof scripture === "string" ? scripture : scripture.reference;
+}
+
+function getScriptureSupportText(scripture) {
+  return typeof scripture === "string" ? "" : scripture.supportText || "";
 }
 
 function getScriptureKey(scripture) {
@@ -689,7 +743,11 @@ function GospelCard({ gospel, onOpenScripture }) {
     { className: cx("gospel-card", `accent-${gospel.accent}`) },
     h("span", null, gospel.name),
     h("p", null, gospel.witness),
-    h(ScriptureChipRow, { references: gospel.scriptures, onOpenScripture }),
+    h(ScriptureCardList, {
+      scriptures: gospel.scriptures,
+      onOpenScripture,
+      className: "gospel-scripture-list",
+    }),
   );
 }
 

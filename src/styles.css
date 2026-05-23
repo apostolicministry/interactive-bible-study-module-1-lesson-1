@@ -359,7 +359,7 @@ button:disabled {
   border-top: 4px solid var(--gold);
 }
 
-.gospel-card p {
+.gospel-card > p {
   margin: 0.55rem 0 0;
   color: var(--ink);
   font-size: 1.2rem;
@@ -395,15 +395,19 @@ button:disabled {
     var(--panel-strong);
 }
 
-.scripture-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.scripture-grid,
+.scripture-card-list,
+.gospel-scripture-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.8rem;
 }
 
 .scripture-card {
   display: grid;
-  min-height: 6.2rem;
+  min-height: 6.8rem;
   align-content: start;
-  gap: 1rem;
+  gap: 0.75rem;
   padding: 0.9rem;
 }
 
@@ -412,7 +416,8 @@ button:disabled {
   line-height: 1.05;
 }
 
-.scripture-card p {
+.scripture-card p,
+.gospel-card .scripture-support {
   margin: 0;
   color: var(--muted);
   font-size: 0.88rem;
@@ -430,14 +435,21 @@ button:disabled {
   padding: 1rem;
 }
 
+.gospel-scripture-list {
+  margin-top: 0.9rem;
+}
+
+.gospel-card .scripture-card {
+  min-height: auto;
+  padding: 0.8rem;
+  background: rgba(7, 11, 18, 0.32);
+  box-shadow: none;
+}
+
 .scripture-chip-row {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-}
-
-.gospel-card .scripture-chip-row {
-  margin-top: 0.9rem;
 }
 
 .scripture-chip {
@@ -862,12 +874,13 @@ button:disabled {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .scripture-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .scripture-grid,
+  .scripture-card-list {
+    grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
   }
 
   .scripture-group-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: 1fr;
   }
 
   .theme-grid {
